@@ -28,6 +28,10 @@ const App = {
 
             mostrarPantallaAjustes();
 
+        }else if(ultima && ultima.tipo === "manual" && typeof mostrarManual === "function"){
+
+            mostrarManual();
+
         }else if(ultima && ultima.tipo === "nuevaColonia" && typeof mostrarFormularioColonia === "function"){
 
             mostrarFormularioColonia();

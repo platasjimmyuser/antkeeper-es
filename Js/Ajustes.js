@@ -13,6 +13,23 @@ window.mostrarPantallaAjustes = function(){
 
     <section class="tarjeta">
 
+        <h2>❓ Ayuda</h2>
+
+        <p style="font-size:12px;color:#777;">
+        Consulta cómo usar cada parte de la app.
+        </p>
+
+        <button id="btnVerManual">
+
+        📖 Ver manual de usuario
+
+        </button>
+
+    </section>
+
+
+    <section class="tarjeta">
+
         <h2>💾 Copia de seguridad</h2>
 
         <p style="font-size:12px;color:#777;">
@@ -127,6 +144,24 @@ window.mostrarPantallaAjustes = function(){
     </section>
 
     `;
+
+
+    Storage.guardarUltimaPantalla("ajustes");
+
+
+    document.getElementById("btnVerManual").onclick = ()=>{
+
+        if(typeof mostrarManual === "function"){
+
+            mostrarManual();
+
+        }else{
+
+            alert("Manual no disponible");
+
+        }
+
+    };
 
 
     document.getElementById("btnGenerarCopia").onclick = ()=>{
