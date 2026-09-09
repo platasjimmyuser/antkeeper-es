@@ -131,7 +131,7 @@ window.mostrarManual = function(){
 
             <p>🗑️ <strong>Eliminar</strong>.</p>
 
-            <p><strong>Apartados desplegables:</strong> Diario (anotaciones ordenadas por fecha), Alimentación, Parámetros, Avisos (tócalos para resolverlos y que desaparezcan), Galería (toca una foto para ponerla de portada), Evolución (gráfica de población), y Contador de hormigas (próximamente, con IA).</p>
+            <p><strong>Apartados desplegables:</strong> Diario (anotaciones ordenadas por fecha), Alimentación, Parámetros, Avisos (tócalos para resolverlos y que desaparezcan), Galería (toca una foto para ponerla de portada), Evolución (gráfica de población), Contador de hormigas (sube una foto y pulsa el botón para que la IA cuente cuántas hormigas hay) e Identificación de especies (próximamente, con IA).</p>
 
         </details>
 
