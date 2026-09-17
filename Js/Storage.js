@@ -71,6 +71,21 @@ iniciar() {
     }
 
 
+    // --------------------------------------------------
+    // Preparar identificaciones IA de colonias existentes
+    // --------------------------------------------------
+
+    this.datos.colonias.forEach(colonia => {
+
+        if (!Array.isArray(colonia.identificacionesIA)) {
+
+            colonia.identificacionesIA = [];
+
+        }
+
+    });
+
+
     if (this.datos.colonias.length === 0) {
 
         this.crearDemo();
@@ -242,7 +257,10 @@ crearDemo() {
 
         avisos: [],
 
-        archivada: false
+        archivada: false,
+
+        // Historial de identificaciones mediante IA
+        identificacionesIA: []
 
     };
 
@@ -298,6 +316,12 @@ obtenerColoniaPorId(id) {
 // ==========================================
 
 agregarColonia(colonia) {
+
+    if (!Array.isArray(colonia.identificacionesIA)) {
+
+        colonia.identificacionesIA = [];
+
+    }
 
     this.datos.colonias.push(colonia);
 
@@ -425,7 +449,10 @@ eliminarEspeciePersonalizada(nombre) {
 
 obtenerTodasEspecies() {
 
-    const base = (typeof ESPECIES !== "undefined") ? ESPECIES : [];
+    const base =
+        (typeof ESPECIES !== "undefined")
+            ? ESPECIES
+            : [];
 
     const personalizadas =
         Array.isArray(this.datos.especiesPersonalizadas)
@@ -438,12 +465,76 @@ obtenerTodasEspecies() {
 
 
 // ==========================================
+// IDENTIFICACIONES IA
+// ==========================================
+
+agregarIdentificacionIA(id, identificacion) {
+
+    const colonia =
+        this.obtenerColoniaPorId(id);
+
+    if (!colonia) {
+
+        return false;
+
+    }
+
+
+    if (!Array.isArray(colonia.identificacionesIA)) {
+
+        colonia.identificacionesIA = [];
+
+    }
+
+
+    colonia.identificacionesIA.push(
+        identificacion
+    );
+
+
+    this.guardar();
+
+
+    return true;
+
+},
+
+
+obtenerIdentificacionesIA(id) {
+
+    const colonia =
+        this.obtenerColoniaPorId(id);
+
+    if (!colonia) {
+
+        return [];
+
+    }
+
+
+    if (!Array.isArray(colonia.identificacionesIA)) {
+
+        colonia.identificacionesIA = [];
+
+    }
+
+
+    return colonia.identificacionesIA;
+
+},
+
+
+// ==========================================
 // COPIA DE SEGURIDAD
 // ==========================================
 
 exportarDatos() {
 
-    return JSON.stringify(this.datos, null, 2);
+    return JSON.stringify(
+        this.datos,
+        null,
+        2
+    );
 
 },
 
@@ -452,15 +543,43 @@ importarDatos(jsonTexto) {
 
     try {
 
-        const datos = JSON.parse(jsonTexto);
+        const datos =
+            JSON.parse(jsonTexto);
 
-        if (!datos || !Array.isArray(datos.colonias)) {
+        if (
+            !datos ||
+            !Array.isArray(datos.colonias)
+        ) {
+
             return false;
+
         }
 
-        if (!Array.isArray(datos.especiesPersonalizadas)) {
+        if (
+            !Array.isArray(
+                datos.especiesPersonalizadas
+            )
+        ) {
+
             datos.especiesPersonalizadas = [];
+
         }
+
+
+        datos.colonias.forEach(colonia => {
+
+            if (
+                !Array.isArray(
+                    colonia.identificacionesIA
+                )
+            ) {
+
+                colonia.identificacionesIA = [];
+
+            }
+
+        });
+
 
         this.datos = datos;
 
@@ -470,7 +589,10 @@ importarDatos(jsonTexto) {
 
     } catch (error) {
 
-        console.error("Error importando datos:", error);
+        console.error(
+            "Error importando datos:",
+            error
+        );
 
         return false;
 
@@ -485,7 +607,9 @@ importarDatos(jsonTexto) {
 
 borrarTodo() {
 
-    localStorage.removeItem(this.clave);
+    localStorage.removeItem(
+        this.clave
+    );
 
     location.reload();
 
@@ -493,21 +617,30 @@ borrarTodo() {
 
 
 // ==========================================
-// RECORDAR ÚLTIMA PANTALLA (sobrevive al refresco)
+// RECORDAR ÚLTIMA PANTALLA
 // ==========================================
 
 guardarUltimaPantalla(tipo, id) {
 
     try {
 
-        sessionStorage.setItem("antkeeper_ultima_pantalla", JSON.stringify({
-            tipo: tipo,
-            id: id || null
-        }));
+        sessionStorage.setItem(
+            "antkeeper_ultima_pantalla",
+            JSON.stringify({
+
+                tipo: tipo,
+
+                id: id || null
+
+            })
+        );
 
     } catch (error) {
 
-        console.error("Error guardando última pantalla:", error);
+        console.error(
+            "Error guardando última pantalla:",
+            error
+        );
 
     }
 
@@ -518,13 +651,21 @@ obtenerUltimaPantalla() {
 
     try {
 
-        const guardado = sessionStorage.getItem("antkeeper_ultima_pantalla");
+        const guardado =
+            sessionStorage.getItem(
+                "antkeeper_ultima_pantalla"
+            );
 
         if (!guardado) {
+
             return null;
+
         }
 
-        return JSON.parse(guardado);
+
+        return JSON.parse(
+            guardado
+        );
 
     } catch (error) {
 
@@ -536,7 +677,7 @@ obtenerUltimaPantalla() {
 
 
 // ==========================================
-// CONVERSIÓN DE FECHAS (calendario nativo)
+// CONVERSIÓN DE FECHAS
 // ==========================================
 
 convertirFechaaISO(fechaDDMMYYYY) {
@@ -545,15 +686,21 @@ convertirFechaaISO(fechaDDMMYYYY) {
         return "";
     }
 
-    const partes = fechaDDMMYYYY.split("/");
+    const partes =
+        fechaDDMMYYYY.split("/");
 
     if (partes.length !== 3) {
         return "";
     }
 
-    const dia = partes[0].padStart(2, "0");
-    const mes = partes[1].padStart(2, "0");
-    const anio = partes[2];
+    const dia =
+        partes[0].padStart(2, "0");
+
+    const mes =
+        partes[1].padStart(2, "0");
+
+    const anio =
+        partes[2];
 
     return anio + "-" + mes + "-" + dia;
 
@@ -566,15 +713,21 @@ convertirISOaFecha(fechaISO) {
         return "";
     }
 
-    const partes = fechaISO.split("-");
+    const partes =
+        fechaISO.split("-");
 
     if (partes.length !== 3) {
         return "";
     }
 
-    const anio = partes[0];
-    const mes = partes[1];
-    const dia = partes[2];
+    const anio =
+        partes[0];
+
+    const mes =
+        partes[1];
+
+    const dia =
+        partes[2];
 
     return dia + "/" + mes + "/" + anio;
 
@@ -591,85 +744,173 @@ diasDesde(fechaTexto) {
         return null;
     }
 
-    const partes = fechaTexto.split("/");
+    const partes =
+        fechaTexto.split("/");
 
     if (partes.length !== 3) {
         return null;
     }
 
-    const fecha = new Date(
-        Number(partes[2]),
-        Number(partes[1]) - 1,
-        Number(partes[0])
+    const fecha =
+        new Date(
+
+            Number(partes[2]),
+
+            Number(partes[1]) - 1,
+
+            Number(partes[0])
+
+        );
+
+    const hoy =
+        new Date();
+
+    const diferencia =
+        hoy - fecha;
+
+    return Math.floor(
+        diferencia /
+        (1000 * 60 * 60 * 24)
     );
-
-    const hoy = new Date();
-
-    const diferencia = hoy - fecha;
-
-    return Math.floor(diferencia / (1000 * 60 * 60 * 24));
 
 },
 
 
 // ==========================================
-// AVISOS AUTOMÁTICOS DE MANTENIMIENTO
+// AVISOS AUTOMÁTICOS
 // ==========================================
 
 calcularAvisosMantenimiento(colonia) {
 
     const avisos = [];
 
-    const config = colonia.configuracion || {};
+    const config =
+        colonia.configuracion || {};
 
-    const DIAS_MAX_REVISION = config.diasRevision ?? 15;
-    const DIAS_MAX_ALIMENTACION = config.diasAlimentacion ?? 7;
-    const DIAS_MAX_AGUA = config.diasAgua ?? 3;
+    const DIAS_MAX_REVISION =
+        config.diasRevision ?? 15;
+
+    const DIAS_MAX_ALIMENTACION =
+        config.diasAlimentacion ?? 7;
+
+    const DIAS_MAX_AGUA =
+        config.diasAgua ?? 3;
 
 
-    const diasRevision = this.diasDesde(colonia.revision?.ultima);
+    const diasRevision =
+        this.diasDesde(
+            colonia.revision?.ultima
+        );
 
-    if (diasRevision !== null && diasRevision > DIAS_MAX_REVISION) {
+
+    if (
+        diasRevision !== null &&
+        diasRevision > DIAS_MAX_REVISION
+    ) {
 
         avisos.push({
-            id: colonia.id + "-auto-revision",
-            coloniaId: colonia.id,
-            colonia: colonia.nombre,
-            nivel: "🔍",
-            texto: "Llevan " + diasRevision + " días sin revisión.",
-            tipo: "revision"
+
+            id:
+                colonia.id +
+                "-auto-revision",
+
+            coloniaId:
+                colonia.id,
+
+            colonia:
+                colonia.nombre,
+
+            nivel:
+                "🔍",
+
+            texto:
+                "Llevan " +
+                diasRevision +
+                " días sin revisión.",
+
+            tipo:
+                "revision"
+
         });
 
     }
 
 
-    const diasAlimentacion = this.diasDesde(colonia.alimentacion?.ultima);
+    const diasAlimentacion =
+        this.diasDesde(
+            colonia.alimentacion?.ultima
+        );
 
-    if (diasAlimentacion !== null && diasAlimentacion > DIAS_MAX_ALIMENTACION) {
+
+    if (
+        diasAlimentacion !== null &&
+        diasAlimentacion >
+        DIAS_MAX_ALIMENTACION
+    ) {
 
         avisos.push({
-            id: colonia.id + "-auto-alimentacion",
-            coloniaId: colonia.id,
-            colonia: colonia.nombre,
-            nivel: "🍽",
-            texto: "Llevan " + diasAlimentacion + " días sin alimentar.",
-            tipo: "alimentacion"
+
+            id:
+                colonia.id +
+                "-auto-alimentacion",
+
+            coloniaId:
+                colonia.id,
+
+            colonia:
+                colonia.nombre,
+
+            nivel:
+                "🍽",
+
+            texto:
+                "Llevan " +
+                diasAlimentacion +
+                " días sin alimentar.",
+
+            tipo:
+                "alimentacion"
+
         });
 
     }
 
 
-    const diasAgua = this.diasDesde(colonia.agua?.ultima);
+    const diasAgua =
+        this.diasDesde(
+            colonia.agua?.ultima
+        );
 
-    if (diasAgua !== null && diasAgua > DIAS_MAX_AGUA) {
+
+    if (
+        diasAgua !== null &&
+        diasAgua >
+        DIAS_MAX_AGUA
+    ) {
 
         avisos.push({
-            id: colonia.id + "-auto-agua",
-            coloniaId: colonia.id,
-            colonia: colonia.nombre,
-            nivel: "💧",
-            texto: "Llevan " + diasAgua + " días sin agua.",
-            tipo: "agua"
+
+            id:
+                colonia.id +
+                "-auto-agua",
+
+            coloniaId:
+                colonia.id,
+
+            colonia:
+                colonia.nombre,
+
+            nivel:
+                "💧",
+
+            texto:
+                "Llevan " +
+                diasAgua +
+                " días sin agua.",
+
+            tipo:
+                "agua"
+
         });
 
     }
@@ -681,7 +922,7 @@ calcularAvisosMantenimiento(colonia) {
 
 
 // ==========================================
-// OBTENER AVISOS (TODAS LAS COLONIAS)
+// OBTENER AVISOS
 // ==========================================
 
 obtenerAvisos() {
@@ -692,11 +933,20 @@ obtenerAvisos() {
     this.obtenerColonias()
     .forEach(colonia => {
 
-        this.calcularAvisosMantenimiento(colonia)
-        .forEach(aviso => avisos.push(aviso));
+        this.calcularAvisosMantenimiento(
+            colonia
+        )
+        .forEach(
+            aviso =>
+                avisos.push(aviso)
+        );
 
 
-        if (!Array.isArray(colonia.avisos)) {
+        if (
+            !Array.isArray(
+                colonia.avisos
+            )
+        ) {
 
             return;
 
@@ -704,76 +954,85 @@ obtenerAvisos() {
 
 
         colonia.avisos
-        .forEach((aviso, indice) => {
+        .forEach(
+            (aviso, indice) => {
 
-            if (
-                typeof aviso === "string"
-            ) {
+                if (
+                    typeof aviso ===
+                    "string"
+                ) {
 
-                avisos.push({
+                    avisos.push({
 
-                    id:
-                        colonia.id +
-                        "-aviso-" +
-                        indice,
+                        id:
+                            colonia.id +
+                            "-aviso-" +
+                            indice,
 
-                    coloniaId:
-                        colonia.id,
+                        coloniaId:
+                            colonia.id,
 
-                    colonia:
-                        colonia.nombre,
+                        colonia:
+                            colonia.nombre,
 
-                    nivel: "🚨",
+                        nivel:
+                            "🚨",
 
-                    texto: aviso,
+                        texto:
+                            aviso,
 
-                    tipo: "manual",
+                        tipo:
+                            "manual",
 
-                    indice: indice
+                        indice:
+                            indice
 
-                });
+                    });
 
-                return;
+                    return;
+
+                }
+
+
+                if (
+                    aviso &&
+                    aviso.activo !== false
+                ) {
+
+                    avisos.push({
+
+                        id:
+                            aviso.id ||
+                            colonia.id +
+                            "-aviso-" +
+                            indice,
+
+                        coloniaId:
+                            colonia.id,
+
+                        colonia:
+                            colonia.nombre,
+
+                        nivel:
+                            aviso.nivel ||
+                            "🚨",
+
+                        texto:
+                            aviso.texto ||
+                            "",
+
+                        tipo:
+                            "manual",
+
+                        indice:
+                            indice
+
+                    });
+
+                }
 
             }
-
-
-            if (
-                aviso &&
-                aviso.activo !== false
-            ) {
-
-                avisos.push({
-
-                    id:
-                        aviso.id ||
-                        colonia.id +
-                        "-aviso-" +
-                        indice,
-
-                    coloniaId:
-                        colonia.id,
-
-                    colonia:
-                        colonia.nombre,
-
-                    nivel:
-                        aviso.nivel ||
-                        "🚨",
-
-                    texto:
-                        aviso.texto ||
-                        "",
-
-                    tipo: "manual",
-
-                    indice: indice
-
-                });
-
-            }
-
-        });
+        );
 
     });
 
@@ -784,12 +1043,13 @@ obtenerAvisos() {
 
 
 // ==========================================
-// OBTENER AVISOS DE UNA SOLA COLONIA
+// OBTENER AVISOS DE UNA COLONIA
 // ==========================================
 
 obtenerAvisosColonia(id) {
 
-    const colonia = this.obtenerColoniaPorId(id);
+    const colonia =
+        this.obtenerColoniaPorId(id);
 
     if (!colonia) {
         return [];
@@ -797,45 +1057,102 @@ obtenerAvisosColonia(id) {
 
     const avisos = [];
 
-    this.calcularAvisosMantenimiento(colonia)
-    .forEach(aviso => avisos.push(aviso));
 
-    if (Array.isArray(colonia.avisos)) {
+    this.calcularAvisosMantenimiento(
+        colonia
+    )
+    .forEach(
+        aviso =>
+            avisos.push(aviso)
+    );
 
-        colonia.avisos.forEach((aviso, indice) => {
 
-            if (typeof aviso === "string") {
+    if (
+        Array.isArray(colonia.avisos)
+    ) {
 
-                avisos.push({
-                    id: colonia.id + "-aviso-" + indice,
-                    coloniaId: colonia.id,
-                    colonia: colonia.nombre,
-                    nivel: "🚨",
-                    texto: aviso,
-                    tipo: "manual",
-                    indice: indice
-                });
+        colonia.avisos.forEach(
+            (aviso, indice) => {
 
-                return;
+                if (
+                    typeof aviso ===
+                    "string"
+                ) {
+
+                    avisos.push({
+
+                        id:
+                            colonia.id +
+                            "-aviso-" +
+                            indice,
+
+                        coloniaId:
+                            colonia.id,
+
+                        colonia:
+                            colonia.nombre,
+
+                        nivel:
+                            "🚨",
+
+                        texto:
+                            aviso,
+
+                        tipo:
+                            "manual",
+
+                        indice:
+                            indice
+
+                    });
+
+                    return;
+
+                }
+
+
+                if (
+                    aviso &&
+                    aviso.activo !== false
+                ) {
+
+                    avisos.push({
+
+                        id:
+                            aviso.id ||
+                            colonia.id +
+                            "-aviso-" +
+                            indice,
+
+                        coloniaId:
+                            colonia.id,
+
+                        colonia:
+                            colonia.nombre,
+
+                        nivel:
+                            aviso.nivel ||
+                            "🚨",
+
+                        texto:
+                            aviso.texto ||
+                            "",
+
+                        tipo:
+                            "manual",
+
+                        indice:
+                            indice
+
+                    });
+
+                }
+
             }
-
-            if (aviso && aviso.activo !== false) {
-
-                avisos.push({
-                    id: aviso.id || colonia.id + "-aviso-" + indice,
-                    coloniaId: colonia.id,
-                    colonia: colonia.nombre,
-                    nivel: aviso.nivel || "🚨",
-                    texto: aviso.texto || "",
-                    tipo: "manual",
-                    indice: indice
-                });
-
-            }
-
-        });
+        );
 
     }
+
 
     return avisos;
 
@@ -846,15 +1163,31 @@ obtenerAvisosColonia(id) {
 // ELIMINAR AVISO MANUAL
 // ==========================================
 
-eliminarAvisoManual(coloniaId, indice) {
+eliminarAvisoManual(
+    coloniaId,
+    indice
+) {
 
-    const colonia = this.obtenerColoniaPorId(coloniaId);
+    const colonia =
+        this.obtenerColoniaPorId(
+            coloniaId
+        );
 
-    if (!colonia || !Array.isArray(colonia.avisos)) {
+    if (
+        !colonia ||
+        !Array.isArray(
+            colonia.avisos
+        )
+    ) {
+
         return false;
+
     }
 
-    colonia.avisos.splice(indice, 1);
+    colonia.avisos.splice(
+        indice,
+        1
+    );
 
     this.guardar();
 
@@ -867,7 +1200,10 @@ eliminarAvisoManual(coloniaId, indice) {
 // ACTUALIZAR CONFIGURACIÓN DE AVISOS
 // ==========================================
 
-actualizarConfiguracion(id, configuracion) {
+actualizarConfiguracion(
+    id,
+    configuracion
+) {
 
     const colonia =
         this.obtenerColoniaPorId(id);
@@ -878,20 +1214,31 @@ actualizarConfiguracion(id, configuracion) {
 
     }
 
+
     if (!colonia.configuracion) {
 
         colonia.configuracion = {};
 
     }
 
+
     colonia.configuracion.diasRevision =
-        Number(configuracion.diasRevision) || 15;
+        Number(
+            configuracion.diasRevision
+        ) || 15;
+
 
     colonia.configuracion.diasAlimentacion =
-        Number(configuracion.diasAlimentacion) || 7;
+        Number(
+            configuracion.diasAlimentacion
+        ) || 7;
+
 
     colonia.configuracion.diasAgua =
-        Number(configuracion.diasAgua) || 3;
+        Number(
+            configuracion.diasAgua
+        ) || 3;
+
 
     this.guardar();
 
@@ -904,39 +1251,87 @@ actualizarConfiguracion(id, configuracion) {
 // REGISTRAR ALIMENTACIÓN
 // ==========================================
 
-registrarAlimentacion(id, alimento) {
+registrarAlimentacion(
+    id,
+    alimento
+) {
 
-    const colonia = this.obtenerColoniaPorId(id);
+    const colonia =
+        this.obtenerColoniaPorId(id);
 
     if (!colonia) {
+
         return false;
+
     }
 
-    const hoy = new Date();
+
+    const hoy =
+        new Date();
+
 
     const fecha =
-        String(hoy.getDate()).padStart(2,"0") + "/" +
-        String(hoy.getMonth()+1).padStart(2,"0") + "/" +
+        String(
+            hoy.getDate()
+        ).padStart(2,"0") +
+        "/" +
+        String(
+            hoy.getMonth()+1
+        ).padStart(2,"0") +
+        "/" +
         hoy.getFullYear();
 
+
     if (!colonia.alimentacion) {
-        colonia.alimentacion = { ultima: "", alimento: "" };
+
+        colonia.alimentacion = {
+
+            ultima: "",
+
+            alimento: ""
+
+        };
+
     }
 
-    colonia.alimentacion.ultima = fecha;
+
+    colonia.alimentacion.ultima =
+        fecha;
+
 
     colonia.alimentacion.alimento =
-        alimento || colonia.alimentacion.alimento || "";
+        alimento ||
+        colonia.alimentacion.alimento ||
+        "";
+
 
     if (!Array.isArray(colonia.diario)) {
+
         colonia.diario = [];
+
     }
 
+
     colonia.diario.push({
-        fecha: fecha,
-        titulo: "🍽 Alimentación",
-        texto: "Alimentación registrada" + (alimento ? ": " + alimento : ".")
+
+        fecha:
+            fecha,
+
+        titulo:
+            "🍽 Alimentación",
+
+        texto:
+            "Alimentación registrada" +
+            (
+                alimento
+                ?
+                ": " + alimento
+                :
+                "."
+            )
+
     });
+
 
     this.guardar();
 
@@ -951,34 +1346,67 @@ registrarAlimentacion(id, alimento) {
 
 registrarAgua(id) {
 
-    const colonia = this.obtenerColoniaPorId(id);
+    const colonia =
+        this.obtenerColoniaPorId(id);
 
     if (!colonia) {
+
         return false;
+
     }
 
-    const hoy = new Date();
+
+    const hoy =
+        new Date();
+
 
     const fecha =
-        String(hoy.getDate()).padStart(2,"0") + "/" +
-        String(hoy.getMonth()+1).padStart(2,"0") + "/" +
+        String(
+            hoy.getDate()
+        ).padStart(2,"0") +
+        "/" +
+        String(
+            hoy.getMonth()+1
+        ).padStart(2,"0") +
+        "/" +
         hoy.getFullYear();
 
+
     if (!colonia.agua) {
-        colonia.agua = { ultima: "" };
+
+        colonia.agua = {
+
+            ultima: ""
+
+        };
+
     }
 
-    colonia.agua.ultima = fecha;
+
+    colonia.agua.ultima =
+        fecha;
+
 
     if (!Array.isArray(colonia.diario)) {
+
         colonia.diario = [];
+
     }
 
+
     colonia.diario.push({
-        fecha: fecha,
-        titulo: "💧 Agua",
-        texto: "Agua añadida a la colonia."
+
+        fecha:
+            fecha,
+
+        titulo:
+            "💧 Agua",
+
+        texto:
+            "Agua añadida a la colonia."
+
     });
+
 
     this.guardar();
 
@@ -991,37 +1419,82 @@ registrarAgua(id) {
 // AÑADIR FOTO A LA GALERÍA
 // ==========================================
 
-agregarFotoGaleria(id, imagenBase64) {
+agregarFotoGaleria(
+    id,
+    imagenBase64
+) {
 
-    const colonia = this.obtenerColoniaPorId(id);
+    const colonia =
+        this.obtenerColoniaPorId(id);
 
     if (!colonia) {
+
         return false;
+
     }
+
 
     if (!colonia.foto) {
-        colonia.foto = { portada: "", galeria: [] };
+
+        colonia.foto = {
+
+            portada: "",
+
+            galeria: []
+
+        };
+
     }
 
-    if (!Array.isArray(colonia.foto.galeria)) {
+
+    if (
+        !Array.isArray(
+            colonia.foto.galeria
+        )
+    ) {
+
         colonia.foto.galeria = [];
+
     }
 
-    const hoy = new Date();
+
+    const hoy =
+        new Date();
+
 
     const fecha =
-        String(hoy.getDate()).padStart(2,"0") + "/" +
-        String(hoy.getMonth()+1).padStart(2,"0") + "/" +
+        String(
+            hoy.getDate()
+        ).padStart(2,"0") +
+        "/" +
+        String(
+            hoy.getMonth()+1
+        ).padStart(2,"0") +
+        "/" +
         hoy.getFullYear();
 
+
     colonia.foto.galeria.push({
-        fecha: fecha,
-        imagen: imagenBase64
+
+        fecha:
+            fecha,
+
+        imagen:
+            imagenBase64
+
     });
 
-    if (!colonia.foto.portada || colonia.foto.portada.startsWith("blob:")) {
-        colonia.foto.portada = imagenBase64;
+
+    if (
+        !colonia.foto.portada ||
+        colonia.foto.portada.startsWith("blob:")
+    ) {
+
+        colonia.foto.portada =
+            imagenBase64;
+
     }
+
 
     this.guardar();
 
@@ -1034,15 +1507,23 @@ agregarFotoGaleria(id, imagenBase64) {
 // ESTABLECER FOTO DE PORTADA
 // ==========================================
 
-establecerPortada(id, imagenBase64) {
+establecerPortada(
+    id,
+    imagenBase64
+) {
 
-    const colonia = this.obtenerColoniaPorId(id);
+    const colonia =
+        this.obtenerColoniaPorId(id);
 
     if (!colonia) {
+
         return false;
+
     }
 
-    colonia.foto.portada = imagenBase64;
+
+    colonia.foto.portada =
+        imagenBase64;
 
     this.guardar();
 
@@ -1052,26 +1533,46 @@ establecerPortada(id, imagenBase64) {
 
 
 // ==========================================
-// AGREGAR ENTRADA DE DIARIO MANUAL
+// AGREGAR ENTRADA DE DIARIO
 // ==========================================
 
-agregarEntradaDiario(id, entrada) {
+agregarEntradaDiario(
+    id,
+    entrada
+) {
 
-    const colonia = this.obtenerColoniaPorId(id);
+    const colonia =
+        this.obtenerColoniaPorId(id);
 
     if (!colonia) {
+
         return false;
+
     }
+
 
     if (!Array.isArray(colonia.diario)) {
+
         colonia.diario = [];
+
     }
 
+
     colonia.diario.push({
-        fecha: entrada.fecha,
-        titulo: entrada.titulo || "📝 Anotación",
-        texto: entrada.texto || ""
+
+        fecha:
+            entrada.fecha,
+
+        titulo:
+            entrada.titulo ||
+            "📝 Anotación",
+
+        texto:
+            entrada.texto ||
+            ""
+
     });
+
 
     this.guardar();
 
@@ -1084,7 +1585,10 @@ agregarEntradaDiario(id, entrada) {
 // AGREGAR REVISIÓN
 // ==========================================
 
-agregarRevision(id, datos) {
+agregarRevision(
+    id,
+    datos
+) {
 
     const colonia =
         this.obtenerColoniaPorId(id);
@@ -1123,9 +1627,11 @@ agregarRevision(id, datos) {
 
         colonia.reina = {
 
-            estado: "🟢 Reina viva",
+            estado:
+                "🟢 Reina viva",
 
-            fechaCaptura: ""
+            fechaCaptura:
+                ""
 
         };
 
@@ -1173,16 +1679,27 @@ agregarRevision(id, datos) {
 
 
     colonia.poblacion.huevos =
-        Number(datos.huevos) || 0;
+        Number(
+            datos.huevos
+        ) || 0;
+
 
     colonia.poblacion.larvas =
-        Number(datos.larvas) || 0;
+        Number(
+            datos.larvas
+        ) || 0;
+
 
     colonia.poblacion.pupas =
-        Number(datos.pupas) || 0;
+        Number(
+            datos.pupas
+        ) || 0;
+
 
     colonia.poblacion.obreras =
-        Number(datos.obreras) || 0;
+        Number(
+            datos.obreras
+        ) || 0;
 
 
     colonia.reina.estado =
@@ -1192,12 +1709,14 @@ agregarRevision(id, datos) {
     colonia.parametros.temperatura =
         datos.temperatura || "";
 
+
     colonia.parametros.humedad =
         datos.humedad || "";
 
 
     colonia.revision.ultima =
         datos.fecha;
+
 
     colonia.revision.notas =
         datos.notas || "";

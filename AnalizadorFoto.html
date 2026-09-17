@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>AntKeeper - Analizador de fotos</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+            background: #f2f3ee;
+            color: #252525;
+        }
+
+        .contenedor {
+            max-width: 700px;
+            margin: auto;
+        }
+
+        h1 {
+            text-align: center;
+        }
+
+        .tarjeta {
+            background: white;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 14px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.10);
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #bbb;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        input[type="file"] {
+            width: 100%;
+            margin-bottom: 15px;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            border: 0;
+            border-radius: 9px;
+            margin-top: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        #analizar {
+            background: #5A6B3C;
+            color: white;
+        }
+
+        #analizar:disabled {
+            opacity: 0.5;
+        }
+
+        #limpiar {
+            background: #ddd;
+        }
+
+        #foto {
+            width: 100%;
+            max-height: 500px;
+            object-fit: contain;
+            border-radius: 10px;
+            display: none;
+            margin-top: 15px;
+        }
+
+        .resultado {
+            display: grid;
+            grid-template-columns: 1fr 100px;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .resultado label {
+            margin: 0;
+        }
+
+        .resultado input {
+            width: 100%;
+            padding: 10px;
+            font-size: 18px;
+            text-align: center;
+            border: 1px solid #aaa;
+            border-radius: 7px;
+        }
+
+        .fila {
+            margin-bottom: 12px;
+        }
+
+        #estado {
+            padding: 12px;
+            border-radius: 8px;
+            background: #eee;
+            margin-top: 15px;
+        }
+
+        .nota {
+            font-size: 13px;
+            color: #666;
+            line-height: 1.5;
+        }
+
+        .oculto {
+            display: none;
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+<div class="contenedor">
+
+
+    <h1>🐜 AntKeeper</h1>
+
+    <h2 style="text-align:center;">
+        🤖 Analizador de colonia
+    </h2>
+
+
+    <section class="tarjeta">
+
+
+        <label>
+            🔑 API Key de Gemini
+        </label>
+
+
+        <input
+            type="text"
+            id="apiKey"
+            placeholder="Pega aquí tu API Key"
+            autocomplete="off"
+        >
+
+
+        <p class="nota">
+
+            Esta prueba utiliza Gemini para analizar la fotografía.
+            No guardamos la clave en Storage.js ni en AntKeeper.
+
+            <br><br>
+
+            <strong>
+                No subas este archivo a GitHub con tu API Key escrita dentro.
+            </strong>
+
+        </p>
+
+
+    </section>
+
+
+
+    <section class="tarjeta">
+
+
+        <label>
+            📷 Fotografía de la colonia
+        </label>
+
+
+        <input
+            type="file"
+            id="imagen"
+            accept="image/*"
+        >
+
+
+        <img
+            id="foto"
+            alt="Fotografía de la colonia"
+        >
+
+
+        <button
+            id="analizar"
+            disabled
+        >
+
+            🤖 Analizar fotografía
+
+        </button>
+
+
+        <button
+            id="limpiar"
+        >
+
+            🗑️ Limpiar
+
+        </button>
+
+
+        <div id="estado">
+
+            Esperando una fotografía.
+
+        </div>
+
+
+    </section>
+
+
+
+    <section
+        class="tarjeta oculto"
+        id="resultados"
+    >
+
+
+        <h2>
+            📊 Resultado
+        </h2>
+
+
+        <div class="resultado">
+
+
+            <div class="fila">
+                <label>👑 Reina</label>
+            </div>
+
+            <input
+                type="number"
+                id="reina"
+                min="0"
+                value="0"
+            >
+
+
+
+            <div class="fila">
+                <label>🐜 Obreras</label>
+            </div>
+
+            <input
+                type="number"
+                id="obreras"
+                min="0"
+                value="0"
+            >
+
+
+
+            <div class="fila">
+                <label>🥚 Huevos</label>
+            </div>
+
+            <input
+                type="number"
+                id="huevos"
+                min="0"
+                value="0"
+            >
+
+
+
+            <div class="fila">
+                <label>🐛 Larvas</label>
+            </div>
+
+            <input
+                type="number"
+                id="larvas"
+                min="0"
+                value="0"
+            >
+
+
+
+            <div class="fila">
+                <label>🟤 Pupas</label>
+            </div>
+
+            <input
+                type="number"
+                id="pupas"
+                min="0"
+                value="0"
+            >
+
+
+        </div>
+
+
+        <hr>
+
+
+        <h3>
+            📝 Observaciones de la IA
+        </h3>
+
+
+        <p id="observaciones">
+            -
+        </p>
+
+
+    </section>
+
+
+</div>
+
+
+
+<script src="Js/AnalizadorFoto.js"></script>
+
+
+</body>
+
+</html>

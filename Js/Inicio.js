@@ -1,12 +1,69 @@
 function mostrarInicio(){
 
-Storage.guardarUltimaPantalla("inicio");
-  
-    const avisos = Storage.obtenerAvisos();
-
-    const colonias = Storage.obtenerColonias();
+    Storage.guardarUltimaPantalla("inicio");
 
 
+    const avisos =
+        Storage.obtenerAvisos();
+
+
+    const colonias =
+        Storage.obtenerColonias();
+
+
+    // ==========================================================
+    // AGRUPAR AVISOS POR COLONIA
+    // ==========================================================
+
+    const avisosPorColonia = {};
+
+
+    avisos.forEach(aviso=>{
+
+        if(!avisosPorColonia[aviso.coloniaId]){
+
+            avisosPorColonia[aviso.coloniaId] = [];
+
+        }
+
+
+        avisosPorColonia[aviso.coloniaId].push(
+            aviso
+        );
+
+    });
+
+
+    const gruposAvisos =
+        Object.keys(avisosPorColonia)
+
+        .map(coloniaId=>{
+
+            const colonia =
+                Storage.obtenerColoniaPorId(
+                    coloniaId
+                );
+
+
+            return {
+
+                coloniaId,
+
+                colonia,
+
+                avisos:
+                    avisosPorColonia[coloniaId]
+
+            };
+
+        })
+
+        .filter(grupo=>grupo.colonia);
+
+
+    // ==========================================================
+    // INTERFAZ
+    // ==========================================================
 
     document.getElementById("app").innerHTML = `
 
@@ -21,31 +78,52 @@ Storage.guardarUltimaPantalla("inicio");
         <div class="resumen-datos">
 
 
-            <div class="widget-resumen" id="widgetColonias">
+            <div
+                class="widget-resumen"
+                id="widgetColonias"
+            >
 
-                <strong>${colonias.length}</strong>
+                <strong>
+                    ${colonias.length}
+                </strong>
 
-                <span>🐜 Colonias</span>
-
-            </div>
-
-
-
-            <div class="widget-resumen" id="widgetReinas">
-
-                <strong>${colonias.length}</strong>
-
-                <span>👑 Reinas</span>
+                <span>
+                    🐜 Colonias
+                </span>
 
             </div>
 
 
 
-            <div class="widget-resumen" id="widgetAvisos">
+            <div
+                class="widget-resumen"
+                id="widgetReinas"
+            >
 
-                <strong>${avisos.length}</strong>
+                <strong>
+                    ${colonias.length}
+                </strong>
 
-                <span>🚨 Avisos</span>
+                <span>
+                    👑 Reinas
+                </span>
+
+            </div>
+
+
+
+            <div
+                class="widget-resumen"
+                id="widgetAvisos"
+            >
+
+                <strong>
+                    ${avisos.length}
+                </strong>
+
+                <span>
+                    🚨 Avisos
+                </span>
 
             </div>
 
@@ -62,12 +140,14 @@ Storage.guardarUltimaPantalla("inicio");
     <section class="tarjeta">
 
 
-        <h2>🚨 Atención necesaria</h2>
+        <h2>
+            🚨 Atención necesaria
+        </h2>
 
 
 
         ${
-            avisos.length === 0
+            gruposAvisos.length === 0
 
             ?
 
@@ -75,28 +155,50 @@ Storage.guardarUltimaPantalla("inicio");
 
             :
 
-            avisos.map(aviso=>`
-
+            gruposAvisos.map(grupo=>`
 
                 <article
 
-                class="aviso aviso-amarillo"
+                    class="aviso aviso-amarillo aviso-colonia-grupo"
 
-                data-aviso="${aviso.id}"
+                    data-colonia="${grupo.coloniaId}"
 
-                data-colonia="${aviso.coloniaId}">
+                    style="
+                        cursor:pointer;
+                        margin-bottom:10px;
+                    "
+                >
 
 
                     <h3>
 
-                    ${aviso.nivel} ${aviso.colonia}
+                        🐜 ${grupo.colonia.nombre}
 
                     </h3>
 
 
-                    <p>
+                    <p style="
+                        font-size:28px;
+                        font-weight:bold;
+                        margin:5px 0;
+                    ">
 
-                    ${aviso.texto}
+                        🚨 ${grupo.avisos.length}
+
+                        <span style="
+                            font-size:16px;
+                            font-weight:normal;
+                        ">
+
+                            ${
+                                grupo.avisos.length === 1
+                                ?
+                                "aviso pendiente"
+                                :
+                                "avisos pendientes"
+                            }
+
+                        </span>
 
                     </p>
 
@@ -118,7 +220,9 @@ Storage.guardarUltimaPantalla("inicio");
     <section class="tarjeta">
 
 
-        <h2>🐜 Mis colonias</h2>
+        <h2>
+            🐜 Mis colonias
+        </h2>
 
 
 
@@ -136,16 +240,18 @@ Storage.guardarUltimaPantalla("inicio");
 
             <article
 
-            class="colonia-card"
+                class="colonia-card"
 
-            data-id="${colonia.id}">
+                data-id="${colonia.id}"
+            >
 
 
                 <img
 
-                src="${colonia.foto.portada}"
+                    src="${colonia.foto.portada}"
 
-                class="mini-foto">
+                    class="mini-foto"
+                >
 
 
                 <div>
@@ -153,30 +259,30 @@ Storage.guardarUltimaPantalla("inicio");
 
                     <h3>
 
-                    ${colonia.nombre}
+                        ${colonia.nombre}
 
                     </h3>
 
 
                     <p>
 
-                    🧬 ${colonia.especie}
+                        🧬 ${colonia.especie}
 
                     </p>
 
 
                     <p>
 
-                    ${colonia.reina.estado}
+                        ${colonia.reina.estado}
 
                     </p>
 
 
                     <p>
 
-                    🐜 Obreras:
+                        🐜 Obreras:
 
-                    ${colonia.poblacion.obreras}
+                        ${colonia.poblacion.obreras}
 
                     </p>
 
@@ -199,115 +305,148 @@ Storage.guardarUltimaPantalla("inicio");
     `;
 
 
-
-
+    // ==========================================================
+    // CLIC EN COLONIAS
+    // ==========================================================
 
     document
 
-    .querySelectorAll(".colonia-card")
+    .querySelectorAll(
+        ".colonia-card"
+    )
 
     .forEach(card=>{
 
 
-        card.addEventListener("click",()=>{
+        card.addEventListener(
+            "click",
+            ()=>{
 
 
-            const colonia = Storage.obtenerColoniaPorId(
+                const colonia =
+                    Storage.obtenerColoniaPorId(
 
-                card.dataset.id
+                        card.dataset.id
 
-            );
-
-
-            if(typeof mostrarColonia === "function"){
+                    );
 
 
-                mostrarColonia(colonia);
+                if(
+                    typeof mostrarColonia ===
+                    "function"
+                ){
+
+                    mostrarColonia(
+                        colonia
+                    );
+
+                }
 
 
             }
-
-
-        });
+        );
 
 
     });
 
 
-
-
+    // ==========================================================
+    // CLIC EN AVISOS AGRUPADOS
+    // ==========================================================
 
     document
 
-    .querySelectorAll(".aviso")
+    .querySelectorAll(
+        ".aviso-colonia-grupo"
+    )
 
     .forEach(aviso=>{
 
 
-        aviso.addEventListener("click",()=>{
+        aviso.addEventListener(
+            "click",
+            ()=>{
 
 
-            const colonia = Storage.obtenerColoniaPorId(
+                const colonia =
+                    Storage.obtenerColoniaPorId(
 
-                aviso.dataset.colonia
+                        aviso.dataset.colonia
 
-            );
-
-
-            if(typeof mostrarColonia === "function"){
+                    );
 
 
-                mostrarColonia(colonia);
+                if(
+                    typeof mostrarColonia ===
+                    "function"
+                ){
+
+                    mostrarColonia(
+                        colonia
+                    );
+
+                }
 
 
             }
-
-
-        });
+        );
 
 
     });
 
 
-
-
+    // ==========================================================
+    // WIDGET COLONIAS
+    // ==========================================================
 
     document
 
-    .getElementById("widgetColonias")
+    .getElementById(
+        "widgetColonias"
+    )
 
-    ?.addEventListener("click",()=>{
-
-
-        mostrarListaColonias();
-
-
-    });
+    ?.addEventListener(
+        "click",
+        ()=>{
 
 
+            mostrarListaColonias();
 
 
+        }
+    );
+
+
+    // ==========================================================
+    // WIDGET AVISOS
+    // ==========================================================
 
     document
 
-    .getElementById("widgetAvisos")
+    .getElementById(
+        "widgetAvisos"
+    )
 
-    ?.addEventListener("click",()=>{
-
-
-        document
-
-        .querySelector(".aviso")
-
-        ?.scrollIntoView({
-
-            behavior:"smooth"
-
-        });
+    ?.addEventListener(
+        "click",
+        ()=>{
 
 
-    });
+            document
 
+            .querySelector(
+                ".aviso-colonia-grupo"
+            )
+
+            ?.scrollIntoView({
+
+                behavior:"smooth"
+
+            });
+
+
+        }
+    );
 
 
 }
