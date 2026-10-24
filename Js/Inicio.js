@@ -6,9 +6,178 @@ function mostrarInicio() {
     const avisos = Storage.obtenerAvisos() || [];
     const colonias = Storage.obtenerColonias() || [];
 
-    // ================================================
+    // ==========================================
+    // ESTILOS ADAPTABLES DEL ESCRITORIO
+    // ==========================================
+
+    let estilos = document.getElementById(
+        "antkeeper-inicio-responsive"
+    );
+
+    if (!estilos) {
+        estilos = document.createElement("style");
+        estilos.id = "antkeeper-inicio-responsive";
+        document.head.appendChild(estilos);
+    }
+
+    estilos.textContent = `
+        #seccionColonias .colonia-card {
+            display: grid !important;
+            grid-template-columns: 80px minmax(0, 1fr) auto;
+            align-items: center;
+            column-gap: 14px;
+            min-width: 0;
+            box-sizing: border-box;
+            cursor: pointer;
+        }
+
+        #seccionColonias .foto-colonia-inicio {
+            width: 80px !important;
+            height: 80px !important;
+            min-width: 80px;
+            border-radius: 50%;
+            object-fit: cover;
+            display: block;
+        }
+
+        #seccionColonias .datos-colonia-inicio {
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
+        #seccionColonias .datos-colonia-inicio h3 {
+            margin-top: 0;
+            overflow-wrap: anywhere;
+        }
+
+        #seccionColonias .datos-colonia-inicio p {
+            overflow-wrap: anywhere;
+        }
+
+        #seccionColonias .indicadores-avisos {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-right: 110px;
+            flex-shrink: 0;
+        }
+
+        #seccionColonias .sirena-aviso {
+            width: 70px;
+            height: 70px;
+            flex: 0 0 70px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 54px;
+            line-height: 1;
+        }
+
+        #seccionColonias .circulo-aviso {
+            width: 70px;
+            height: 70px;
+            flex: 0 0 70px;
+            border-radius: 50%;
+            background: #d00000;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        @media (max-width: 700px) {
+
+            #seccionColonias .colonia-card {
+                grid-template-columns:
+                    52px minmax(0, 1fr) auto;
+                column-gap: 10px;
+                padding: 12px 10px;
+            }
+
+            #seccionColonias .foto-colonia-inicio {
+                width: 52px !important;
+                height: 52px !important;
+                min-width: 52px;
+            }
+
+            #seccionColonias .datos-colonia-inicio h3 {
+                font-size: 15px;
+                line-height: 1.3;
+                margin-bottom: 8px;
+            }
+
+            #seccionColonias .datos-colonia-inicio p {
+                font-size: 13px;
+                line-height: 1.4;
+                margin: 5px 0;
+            }
+
+            #seccionColonias .indicadores-avisos {
+                gap: 4px;
+                margin-right: 0;
+            }
+
+            #seccionColonias .sirena-aviso {
+                width: 38px;
+                height: 38px;
+                flex-basis: 38px;
+                font-size: 32px;
+            }
+
+            #seccionColonias .circulo-aviso {
+                width: 38px;
+                height: 38px;
+                flex-basis: 38px;
+                font-size: 19px;
+            }
+        }
+
+        @media (max-width: 370px) {
+
+            #seccionColonias .colonia-card {
+                grid-template-columns:
+                    42px minmax(0, 1fr) auto;
+                column-gap: 7px;
+                padding: 10px 7px;
+            }
+
+            #seccionColonias .foto-colonia-inicio {
+                width: 42px !important;
+                height: 42px !important;
+                min-width: 42px;
+            }
+
+            #seccionColonias .sirena-aviso {
+                width: 30px;
+                height: 30px;
+                flex-basis: 30px;
+                font-size: 26px;
+            }
+
+            #seccionColonias .circulo-aviso {
+                width: 30px;
+                height: 30px;
+                flex-basis: 30px;
+                font-size: 16px;
+            }
+
+            #seccionColonias .datos-colonia-inicio h3 {
+                font-size: 14px;
+            }
+
+            #seccionColonias .datos-colonia-inicio p {
+                font-size: 12px;
+            }
+        }
+    `;
+
+    // ==========================================
     // AGRUPAR AVISOS POR COLONIA
-    // ================================================
+    // ==========================================
 
     const avisosPorColonia = {};
 
@@ -21,12 +190,11 @@ function mostrarInicio() {
         }
 
         avisosPorColonia[aviso.coloniaId].push(aviso);
-
     });
 
-    // ================================================
-    // FECHAS DE LOS AVISOS
-    // ================================================
+    // ==========================================
+    // CONVERTIR FECHAS
+    // ==========================================
 
     function convertirFecha(valor) {
 
@@ -45,8 +213,9 @@ function mostrarInicio() {
 
         const texto = valor.trim();
 
-        const formatoES =
-            texto.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+        const formatoES = texto.match(
+            /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/
+        );
 
         if (formatoES) {
 
@@ -67,6 +236,10 @@ function mostrarInicio() {
             ? null
             : fecha.getTime();
     }
+
+    // ==========================================
+    // ANTIGÜEDAD DE LOS AVISOS
+    // ==========================================
 
     function fechaInicioAviso(aviso, colonia) {
 
@@ -103,21 +276,20 @@ function mostrarInicio() {
         ];
 
         const regla = reglas.find(
-            item => tipo === item.nombre
+            item => item.nombre === tipo
         );
 
         if (!regla) return null;
 
-        const ultimaFecha =
-            convertirFecha(regla.fecha);
+        const ultimaFecha = convertirFecha(
+            regla.fecha
+        );
 
         if (ultimaFecha === null) return null;
 
         const dias = Number(regla.dias);
 
-        if (!Number.isFinite(dias)) {
-            return null;
-        }
+        if (!Number.isFinite(dias)) return null;
 
         const inicio = new Date(ultimaFecha);
 
@@ -128,9 +300,9 @@ function mostrarInicio() {
         return inicio.getTime();
     }
 
-    // ================================================
+    // ==========================================
     // ORDENAR COLONIAS
-    // ================================================
+    // ==========================================
 
     const coloniasOrdenadas = colonias
         .map((colonia, indice) => {
@@ -148,12 +320,10 @@ function mostrarInicio() {
                 colonia,
                 indice,
                 pendientes,
-                fechaPrimerAviso:
-                    fechas.length
-                        ? Math.min(...fechas)
-                        : null
+                fechaPrimerAviso: fechas.length
+                    ? Math.min(...fechas)
+                    : null
             };
-
         })
         .sort((a, b) => {
 
@@ -170,6 +340,7 @@ function mostrarInicio() {
                     a.fechaPrimerAviso !== null &&
                     b.fechaPrimerAviso !== null
                 ) {
+
                     const diferencia =
                         a.fechaPrimerAviso -
                         b.fechaPrimerAviso;
@@ -191,9 +362,9 @@ function mostrarInicio() {
             return a.indice - b.indice;
         });
 
-    // ================================================
-    // ESCAPAR TEXTO PARA HTML
-    // ================================================
+    // ==========================================
+    // PROTEGER TEXTO HTML
+    // ==========================================
 
     function escaparHTML(valor) {
 
@@ -205,11 +376,98 @@ function mostrarInicio() {
             .replace(/'/g, "&#39;");
     }
 
-    // ================================================
-    // INTERFAZ DEL ESCRITORIO
-    // ================================================
+    // ==========================================
+    // CONSTRUIR TARJETAS
+    // ==========================================
 
-    document.getElementById("app").innerHTML = `
+    const tarjetasHTML = coloniasOrdenadas.map(
+        item => {
+
+            const colonia = item.colonia;
+            const pendientes = item.pendientes;
+
+            const nombre = escaparHTML(
+                colonia.nombre
+            );
+
+            const especie = escaparHTML(
+                colonia.especie
+            );
+
+            const reina = escaparHTML(
+                colonia.reina?.estado || ""
+            );
+
+            const obreras = escaparHTML(
+                colonia.poblacion?.obreras ?? 0
+            );
+
+            const foto = escaparHTML(
+                colonia.foto?.portada || ""
+            );
+
+            const id = escaparHTML(
+                colonia.id
+            );
+
+            const indicadores = pendientes.length > 0
+                ? `
+                    <div
+                        class="indicadores-avisos"
+                        aria-label="${pendientes.length} avisos pendientes"
+                    >
+                        <span
+                            class="sirena-aviso"
+                            aria-hidden="true"
+                        >🚨</span>
+
+                        <span class="circulo-aviso">
+                            ${pendientes.length}
+                        </span>
+                    </div>
+                `
+                : "";
+
+            return `
+                <article
+                    class="colonia-card"
+                    data-id="${id}"
+                >
+
+                    <img
+                        src="${foto}"
+                        class="mini-foto foto-colonia-inicio"
+                        alt="Foto de ${nombre}"
+                    >
+
+                    <div class="datos-colonia-inicio">
+
+                        <h3>${nombre}</h3>
+
+                        <p>🧬 ${especie}</p>
+
+                        <p>${reina}</p>
+
+                        <p>🐜 Obreras: ${obreras}</p>
+
+                    </div>
+
+                    ${indicadores}
+
+                </article>
+            `;
+        }
+    ).join("");
+
+    // ==========================================
+    // MOSTRAR ESCRITORIO
+    // ==========================================
+
+    const app = document.getElementById("app");
+
+    if (!app) return;
+
+    app.innerHTML = `
 
         <section class="tarjeta resumen">
 
@@ -245,152 +503,28 @@ function mostrarInicio() {
 
         </section>
 
-        <section class="tarjeta" id="seccionColonias">
+        <section
+            class="tarjeta"
+            id="seccionColonias"
+        >
 
             <h2>🐜 Mis colonias</h2>
 
             ${
                 coloniasOrdenadas.length === 0
-
-                ? "<p>No hay colonias creadas.</p>"
-
-                : coloniasOrdenadas.map(item => {
-
-                    const colonia = item.colonia;
-                    const pendientes = item.pendientes;
-
-                    const nombre =
-                        escaparHTML(colonia.nombre);
-
-                    const especie =
-                        escaparHTML(colonia.especie);
-
-                    const reina =
-                        escaparHTML(
-                            colonia.reina?.estado || ""
-                        );
-
-                    const obreras =
-                        escaparHTML(
-                            colonia.poblacion?.obreras ?? 0
-                        );
-
-                    const foto =
-                        escaparHTML(
-                            colonia.foto?.portada || ""
-                        );
-
-                    return `
-
-                        <article
-                            class="colonia-card"
-                            data-id="${escaparHTML(colonia.id)}"
-                            style="
-                                display:flex;
-                                align-items:center;
-                                gap:12px;
-                                cursor:pointer;
-                            "
-                        >
-
-                            <img
-                                src="${foto}"
-                                class="mini-foto"
-                                alt="Foto de ${nombre}"
-                            >
-
-                            <div
-                                style="
-                                    flex:1;
-                                    min-width:0;
-                                "
-                            >
-
-                                <h3>${nombre}</h3>
-
-                                <p>🧬 ${especie}</p>
-
-                                <p>${reina}</p>
-
-                                <p>🐜 Obreras: ${obreras}</p>
-
-                            </div>
-
-                            ${
-                                pendientes.length > 0
-
-                                ? `
-
-                                    <div
-                                        class="indicadores-avisos"
-                                        aria-label="${pendientes.length} avisos pendientes"
-                                        style="
-                                            display:flex;
-                                            align-items:center;
-                                            justify-content:center;
-                                            gap:8px;
-                                            margin-left:auto;
-                                            margin-right:110px;
-                                            flex-shrink:0;
-                                        "
-                                    >
-
-                                        <span
-                                            aria-hidden="true"
-                                            style="
-                                                display:flex;
-                                                align-items:center;
-                                                justify-content:center;
-                                                width:70px;
-                                                height:70px;
-                                                min-width:70px;
-                                                font-size:54px;
-                                                line-height:1;
-                                            "
-                                        >🚨</span>
-
-                                        <span
-                                            style="
-                                                display:flex;
-                                                align-items:center;
-                                                justify-content:center;
-                                                width:70px;
-                                                height:70px;
-                                                min-width:70px;
-                                                border-radius:50%;
-                                                background:#d00000;
-                                                color:#ffffff;
-                                                font-size:30px;
-                                                font-weight:800;
-                                                line-height:1;
-                                                flex-shrink:0;
-                                            "
-                                        >${pendientes.length}</span>
-
-                                    </div>
-
-                                `
-
-                                : ""
-                            }
-
-                        </article>
-
-                    `;
-
-                }).join("")
+                    ? "<p>No hay colonias creadas.</p>"
+                    : tarjetasHTML
             }
 
         </section>
-
     `;
 
-    // ================================================
-    // CLIC EN COLONIAS
-    // ================================================
+    // ==========================================
+    // ABRIR COLONIA
+    // ==========================================
 
     document.querySelectorAll(
-        ".colonia-card"
+        "#seccionColonias .colonia-card"
     ).forEach(card => {
 
         card.addEventListener("click", () => {
@@ -406,14 +540,12 @@ function mostrarInicio() {
             ) {
                 mostrarColonia(colonia);
             }
-
         });
-
     });
 
-    // ================================================
+    // ==========================================
     // WIDGET COLONIAS
-    // ================================================
+    // ==========================================
 
     document.getElementById(
         "widgetColonias"
@@ -424,12 +556,11 @@ function mostrarInicio() {
         ) {
             mostrarListaColonias();
         }
-
     });
 
-    // ================================================
+    // ==========================================
     // WIDGET AVISOS
-    // ================================================
+    // ==========================================
 
     document.getElementById(
         "widgetAvisos"
@@ -442,12 +573,11 @@ function mostrarInicio() {
 
         if (!primeraConAvisos) return;
 
-        const tarjetas =
+        const tarjeta = Array.from(
             document.querySelectorAll(
-                ".colonia-card"
-            );
-
-        const tarjeta = Array.from(tarjetas).find(
+                "#seccionColonias .colonia-card"
+            )
+        ).find(
             elemento =>
                 elemento.dataset.id ===
                 String(primeraConAvisos.colonia.id)
@@ -457,7 +587,5 @@ function mostrarInicio() {
             behavior: "auto",
             block: "center"
         });
-
     });
-
 }
