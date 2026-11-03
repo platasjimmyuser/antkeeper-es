@@ -493,19 +493,31 @@ document.getElementById("app").innerHTML = `
             </p>
 
 
-            <p>
+            
+<p>
 
-                🧬 ${colonia.especie}
+    🧬 ${colonia.especie}
 
-            </p>
+</p>
 
+<p>
 
-            <p>
+    📍
+    ${
+        colonia.reina?.lugarCaptura
+        ? colonia.reina.lugarCaptura
+        : "Sin especificar"
+    }
 
-                📅 Captura:
-                ${colonia.reina.fechaCaptura}
+</p>
 
-            </p>
+<p>
+
+    📅 Captura:
+    ${colonia.reina.fechaCaptura}
+
+</p>
+
 
         </div>
 
