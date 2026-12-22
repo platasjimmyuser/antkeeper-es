@@ -7,9 +7,17 @@ function mostrarFormularioColonia(colonia = null) {
         Storage.guardarUltimaPantalla("nuevaColonia");
     }
 
-    let fotoSeleccionada = editando
-        ? colonia.foto.portada
-        : "Assets/Images/default-ant.png";
+    let fotoSeleccionada = null;
+    let seleccionFoto = 0;
+    let procesandoFoto = false;
+    let guardando = false;
+
+    const portada = editando ? Storage.obtenerPortada(colonia) : Storage.portadaPredeterminada;
+    const especieActual = editando ? (colonia.especie ?? "") : "";
+    const especies = Storage.obtenerTodasEspecies();
+    if (editando && !especies.includes(especieActual)) {
+        especies.unshift(especieActual);
+    }
 
     function escaparHTML(valor) {
         return String(valor ?? "")
@@ -21,7 +29,7 @@ function mostrarFormularioColonia(colonia = null) {
     }
 
     const lugarActual = editando
-        ? (colonia.reina?.lugarCaptura || "")
+        ? String(colonia.reina?.lugarCaptura ?? "")
         : "";
 
     document.getElementById("app").innerHTML = `
@@ -67,7 +75,7 @@ function mostrarFormularioColonia(colonia = null) {
 
             <img
                 id="vistaPreviaFoto"
-                src="${escaparHTML(fotoSeleccionada)}"
+                src="${escaparHTML(portada)}"
                 class="foto-colonia"
                 style="display:block;"
             >
@@ -97,14 +105,14 @@ function mostrarFormularioColonia(colonia = null) {
             <select id="especieNuevaColonia">
 
                 ${
-                    Storage.obtenerTodasEspecies()
+                    especies
                     .map(especie => `
 
                         <option
                             value="${escaparHTML(especie)}"
                             ${
                                 editando &&
-                                colonia.especie === especie
+                                especieActual === especie
                                 ? "selected"
                                 : ""
                             }
@@ -164,6 +172,8 @@ function mostrarFormularioColonia(colonia = null) {
 
     `;
 
+    const botonGuardar = document.getElementById("guardarNuevaColonia");
+
     // ==========================================
     // CARGAR FOTO
     // ==========================================
@@ -172,20 +182,36 @@ function mostrarFormularioColonia(colonia = null) {
 
         const archivo = evento.target.files[0];
 
-        if (!archivo) {
+        if (!archivo || guardando) {
             return;
         }
 
-        fotoSeleccionada = URL.createObjectURL(
-            archivo
+        evento.target.value = "";
+        const seleccion = ++seleccionFoto;
+        procesandoFoto = true;
+        botonGuardar.disabled = true;
+        comprimirImagen(
+            archivo,
+            800,
+            0.7,
+            base64 => {
+                if (seleccion !== seleccionFoto || !botonGuardar.isConnected) {
+                    return;
+                }
+                fotoSeleccionada = base64;
+                document.getElementById("vistaPreviaFoto").src = base64;
+                procesandoFoto = false;
+                botonGuardar.disabled = false;
+            },
+            () => {
+                if (seleccion !== seleccionFoto || !botonGuardar.isConnected) {
+                    return;
+                }
+                procesandoFoto = false;
+                botonGuardar.disabled = false;
+                alert("No se pudo preparar la fotografía. Selecciona otra imagen.");
+            }
         );
-
-        const preview = document.getElementById(
-            "vistaPreviaFoto"
-        );
-
-        preview.src = fotoSeleccionada;
-        preview.style.display = "block";
     }
 
     // ==========================================
@@ -237,9 +263,10 @@ function mostrarFormularioColonia(colonia = null) {
     // GUARDAR COLONIA
     // ==========================================
 
-    document.getElementById(
-        "guardarNuevaColonia"
-    ).onclick = () => {
+    botonGuardar.onclick = async () => {
+        if (guardando || procesandoFoto) {
+            return;
+        }
 
         const nombre = document.getElementById(
             "nombreNuevaColonia"
@@ -273,55 +300,16 @@ function mostrarFormularioColonia(colonia = null) {
             fechaISO
         );
 
-        // ======================================
-        // MODIFICAR COLONIA EXISTENTE
-        // ======================================
+        const cambios = editando ? {} : {
 
-        if (editando) {
-
-            colonia.nombre = nombre;
-            colonia.especie = especie;
-
-            if (!colonia.foto) {
-                colonia.foto = {
-                    portada: "",
-                    galeria: []
-                };
-            }
-
-            colonia.foto.portada = fotoSeleccionada;
-
-            if (!colonia.reina) {
-                colonia.reina = {
-                    estado: "🟢 Reina viva",
-                    fechaCaptura: ""
-                };
-            }
-
-            colonia.reina.fechaCaptura = fecha;
-            colonia.reina.lugarCaptura = lugarCaptura;
-
-            Storage.guardar();
-
-            mostrarColonia(colonia);
-
-            return;
-        }
-
-        // ======================================
-        // CREAR NUEVA COLONIA
-        // ======================================
-
-        const nuevaColonia = {
-
-            id: "colonia-" + Date.now(),
+            id: Storage.generarId("colonia"),
 
             nombre: nombre,
 
             especie: especie,
 
             foto: {
-                portada: fotoSeleccionada,
+                portada: fotoSeleccionada ?? Storage.portadaPredeterminada,
                 galeria: []
             },
 
@@ -375,8 +363,45 @@ function mostrarFormularioColonia(colonia = null) {
 
         };
 
-        Storage.agregarColonia(nuevaColonia);
+        if (editando) {
+            if (nombre !== String(colonia.nombre ?? "").trim()) {
+                cambios.nombre = nombre;
+            }
+            if (especie !== especieActual) {
+                cambios.especie = especie;
+            }
+            if (fotoSeleccionada) {
+                cambios.foto = { portada: fotoSeleccionada };
+            }
 
-        mostrarColonia(nuevaColonia);
+            const reina = {};
+            if (fecha !== colonia.reina?.fechaCaptura) {
+                reina.fechaCaptura = fecha;
+            }
+            if (lugarCaptura !== lugarActual.trim()) {
+                reina.lugarCaptura = lugarCaptura;
+            }
+            if (Object.keys(reina).length) {
+                cambios.reina = reina;
+            }
+        }
+
+        guardando = true;
+        botonGuardar.disabled = true;
+        let guardada;
+        try {
+            guardada = await Storage.guardarFichaColonia(editando ? colonia.id : null, cambios);
+        } catch (error) {
+            if (botonGuardar.isConnected) {
+                alert("No se pudo guardar la colonia. " + error.message);
+            }
+            return;
+        } finally {
+            guardando = false;
+            botonGuardar.disabled = false;
+        }
+        if (botonGuardar.isConnected) {
+            mostrarColonia(guardada);
+        }
     };
 }

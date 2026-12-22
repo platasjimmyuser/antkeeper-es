@@ -37,7 +37,7 @@ ${
 
         <img
 
-        src="${colonia.foto.portada}"
+        src="${Storage.obtenerPortada(colonia)}"
 
         class="mini-foto">
 

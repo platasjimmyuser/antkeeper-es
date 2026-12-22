@@ -1,4 +1,4 @@
-const CACHE_NOMBRE = "antkeeper-cache-v1";
+const CACHE_NOMBRE = "antkeeper-cache-v2";
 
 const ARCHIVOS_CACHE = [
     "./",
@@ -6,6 +6,8 @@ const ARCHIVOS_CACHE = [
     "App.js",
     "Style.css",
     "Manifest.json",
+    "Assets/Images/icon-192.png",
+    "Assets/Images/messor-demo.jpg",
     "Data/Especies.js",
     "Js/Storage.js",
     "Js/Graficas.js",
@@ -18,7 +20,10 @@ const ARCHIVOS_CACHE = [
     "Js/Diario.js",
     "Js/FormularioColonia.js",
     "Js/Revisiones.js",
-    "Js/Ajustes.js"
+    "Js/ConteoIA.js",
+    "Js/IdentificacionIA.js",
+    "Js/Ajustes.js",
+    "Js/Manual.js"
 ];
 
 
@@ -54,6 +59,10 @@ self.addEventListener("activate", (evento) => {
 
 
 self.addEventListener("fetch", (evento) => {
+
+    if (evento.request.method !== "GET" || new URL(evento.request.url).origin !== self.location.origin) {
+        return;
+    }
 
     evento.respondWith(
 

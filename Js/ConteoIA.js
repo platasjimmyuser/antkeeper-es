@@ -5,6 +5,11 @@ const ConteoIA = {
     imagenBase64: "",
     nombreFoto: "",
     conteoOriginal: null,
+    solicitud: null,
+    cargaFoto: null,
+    registroActual: null,
+    editaMarcadores: false,
+    usarTotalMarcadores: false,
 
     posiciones: [],
 
@@ -23,13 +28,30 @@ const ConteoIA = {
 
         this.imagenBase64 = "";
         this.nombreFoto = "";
-        this.conteoOriginal = null;
-        this.posiciones = [];
+        this.cargaFoto = null;
         this.modo = "marcar";
         this.imagenCargada = false;
+        this.invalidarResultado();
 
         this.crearInterfaz();
 
+    },
+
+    invalidarResultado(){
+        this.solicitud = null;
+        this.conteoOriginal = null;
+        this.registroActual = null;
+        this.posiciones = [];
+        this.editaMarcadores = false;
+        this.usarTotalMarcadores = false;
+
+        const resultado = document.getElementById("resultadoConteo");
+        if (resultado) {
+            resultado.replaceChildren();
+            resultado.style.display = "none";
+        }
+        this.estado("");
+        this.dibujarMarcadores();
     },
 
 
@@ -196,6 +218,10 @@ const ConteoIA = {
 
                     ← Volver a la colonia
 
+                </button>
+
+                <button id="btnMostrarConteosGuardados" class="boton-conteo-pequeno">
+                    📚 Ver conteos guardados
                 </button>
 
             </section>
@@ -425,6 +451,10 @@ const ConteoIA = {
 
     configurarEventos(){
 
+        document.getElementById("btnMostrarConteosGuardados").onclick = () => {
+            this.mostrarGuardados();
+        };
+
         const botonVolver =
             document.getElementById(
                 "btnVolverConteo"
@@ -492,7 +522,7 @@ const ConteoIA = {
                         radio.value;
 
 
-                    this.dibujarMarcadores();
+                    this.invalidarResultado();
 
                 }
             );
@@ -518,12 +548,8 @@ const ConteoIA = {
         }
 
 
-        window.addEventListener(
-            "resize",
-            ()=>{
-                this.ajustarCanvas();
-            }
-        );
+        this.alRedimensionar ??= () => this.ajustarCanvas();
+        window.addEventListener("resize", this.alRedimensionar);
 
     },
 
@@ -533,82 +559,52 @@ const ConteoIA = {
     // ==========================================================
 
     cargarImagen(evento){
-
-        const archivo =
-            evento.target.files[0];
-
-        if(!archivo){
-
+        const archivo = evento.target.files[0];
+        if (!archivo) {
             return;
-
         }
 
+        evento.target.value = "";
+        this.invalidarResultado();
+        this.imagenBase64 = "";
+        this.nombreFoto = "";
+        this.imagenCargada = false;
 
-        this.nombreFoto =
-            archivo.name;
+        const carga = {};
+        const imagen = document.getElementById("conteoImagen");
+        const contenedor = document.getElementById("conteoImagenContenedor");
+        this.cargaFoto = carga;
+        contenedor.style.display = "none";
 
-
-        const lector =
-            new FileReader();
-
-
-        lector.onload = e => {
-
-            const resultado =
-                e.target.result;
-
-
-            this.imagenBase64 =
-                resultado;
-
-
-            const imagen =
-                document.getElementById(
-                    "conteoImagen"
-                );
-
-
-            const contenedor =
-                document.getElementById(
-                    "conteoImagenContenedor"
-                );
-
-
-            if(!imagen || !contenedor){
-
-                return;
-
+        const vigente = () => this.cargaFoto === carga
+            && document.getElementById("conteoImagen") === imagen;
+        const mostrarError = () => {
+            if (vigente()) {
+                this.error("No se pudo abrir la fotografía.");
             }
-
-
-            imagen.onload = ()=>{
-
-                this.imagenCargada =
-                    true;
-
-
-                contenedor.style.display =
-                    "block";
-
-
-                this.ajustarCanvas();
-
-
-                this.dibujarMarcadores();
-
-            };
-
-
-            imagen.src =
-                resultado;
-
         };
 
+        const lector = new FileReader();
+        lector.onerror = mostrarError;
+        lector.onload = () => {
+            if (!vigente()) {
+                return;
+            }
 
-        lector.readAsDataURL(
-            archivo
-        );
-
+            imagen.onerror = mostrarError;
+            imagen.onload = () => {
+                if (!vigente()) {
+                    return;
+                }
+                this.imagenBase64 = lector.result;
+                this.nombreFoto = archivo.name;
+                this.imagenCargada = true;
+                contenedor.style.display = "block";
+                this.ajustarCanvas();
+            };
+            imagen.src = lector.result;
+        };
+        lector.readAsDataURL(archivo);
     },
 
 
@@ -854,9 +850,13 @@ const ConteoIA = {
         }
 
 
-        this.estado(
-            "🤖 Analizando la fotografía..."
-        );
+        this.invalidarResultado();
+        const solicitud = {};
+        const pantalla = document.getElementById("resultadoConteo");
+        this.solicitud = solicitud;
+        const vigente = () => this.solicitud === solicitud
+            && document.getElementById("resultadoConteo") === pantalla;
+        this.estado("🤖 Analizando la fotografía...");
 
 
         try{
@@ -1184,8 +1184,14 @@ Solo realiza el conteo y clasificación.
             }
 
 
-            this.conteoOriginal =
-                conteo;
+            if (!vigente()) {
+                return;
+            }
+            this.conteoOriginal = conteo;
+            this.registroActual = {
+                id: Storage.generarId("conteo"),
+                fecha: new Date()
+            };
 
 
             // ==================================================
@@ -1258,20 +1264,17 @@ Solo realiza el conteo y clasificación.
             // DECISIÓN DE LA IA
             // ==================================================
 
-            if(
-                this.modo === "ia" &&
-                conteo.numeracion_recomendada === false
-            ){
+            this.editaMarcadores = usarMarcadores &&
+                (this.modo !== "ia" || conteo.numeracion_recomendada !== false);
+            if (!this.editaMarcadores) {
 
                 this.posiciones = [];
 
             }
 
 
-            this.mostrarResultado(
-                conteo,
-                this.posiciones.length > 0
-            );
+            this.usarTotalMarcadores = this.posiciones.length > 0;
+            this.mostrarResultado(conteo, this.editaMarcadores);
 
 
             this.estado(
@@ -1280,6 +1283,9 @@ Solo realiza el conteo y clasificación.
 
 
         }catch(error){
+            if (!vigente()) {
+                return;
+            }
 
             console.error(
                 "ConteoIA:",
@@ -1323,12 +1329,7 @@ Solo realiza el conteo y clasificación.
             "block";
 
 
-        const totalFinal =
-            usarMarcadores
-            ?
-            this.posiciones.length
-            :
-            Number(conteo.total) || 0;
+        const totalFinal = this.totalFinal();
 
 
         contenedor.innerHTML = `
@@ -1356,6 +1357,8 @@ Solo realiza el conteo y clasificación.
 
             </div>
 
+
+            <p><strong>Clasificación de la IA</strong></p>
 
             <p>
 
@@ -1498,149 +1501,16 @@ Solo realiza el conteo y clasificación.
             </button>
 
 
-            <button
-                id="btnMostrarConteosGuardados"
-                class="boton-conteo-pequeno"
-                style="
-                    margin-top:8px;
-                "
-            >
-
-                📚 Ver conteos guardados
-
-            </button>
-
         `;
 
 
-        this.configurarCanvas();
-
-
-        // ======================================================
-        // TOQUES SOBRE LA IMAGEN
-        // ======================================================
-
-        if(usarMarcadores){
-
-            const canvas =
-                document.getElementById(
-                    "conteoCanvas"
-                );
-
-
-            if(canvas){
-
-                this.configurarCanvas();
-
-
-                canvas.onpointerup =
-                    evento => {
-
-                        this.gestionarToqueCanvas(
-                            evento
-                        );
-
-                    };
-
-            }
-
+        const canvas = document.getElementById("conteoCanvas");
+        if (canvas) {
+            canvas.onpointerup = usarMarcadores ? evento => this.gestionarToqueCanvas(evento) : null;
+            this.ajustarCanvas();
         }
 
-
-        // ======================================================
-        // GUARDAR
-        // ======================================================
-
-        const guardar =
-            document.getElementById(
-                "btnGuardarConteo"
-            );
-
-
-        if(guardar){
-
-            guardar.onclick =
-                ()=>{
-
-                    this.guardar();
-
-                };
-
-        }
-
-
-        // ======================================================
-        // MOSTRAR GUARDADOS
-        // ======================================================
-
-        const mostrar =
-            document.getElementById(
-                "btnMostrarConteosGuardados"
-            );
-
-
-        if(mostrar){
-
-            mostrar.onclick =
-                ()=>{
-
-                    this.mostrarGuardados();
-
-                };
-
-        }
-
-    },
-
-
-    // ==========================================================
-    // CONFIGURAR CANVAS
-    // ==========================================================
-
-    configurarCanvas(){
-
-        const canvas =
-            document.getElementById(
-                "conteoCanvas"
-            );
-
-
-        const imagen =
-            document.getElementById(
-                "conteoImagen"
-            );
-
-
-        if(
-            !canvas ||
-            !imagen
-        ){
-
-            return;
-
-        }
-
-
-        canvas.width =
-            imagen.clientWidth;
-
-
-        canvas.height =
-            imagen.clientHeight;
-
-
-        canvas.style.width =
-            imagen.clientWidth +
-            "px";
-
-
-        canvas.style.height =
-            imagen.clientHeight +
-            "px";
-
-
-        this.dibujarMarcadores();
-
+        document.getElementById("btnGuardarConteo").onclick = () => this.guardar();
     },
 
 
@@ -1650,9 +1520,7 @@ Solo realiza el conteo y clasificación.
 
     gestionarToqueCanvas(evento){
 
-        if(
-            this.modo === "contar"
-        ){
+        if (!this.editaMarcadores || document.getElementById("btnGuardarConteo")?.disabled) {
 
             return;
 
@@ -1681,6 +1549,7 @@ Solo realiza el conteo y clasificación.
         }
 
 
+        this.usarTotalMarcadores = true;
         const rect =
             canvas.getBoundingClientRect();
 
@@ -1878,8 +1747,7 @@ Solo realiza el conteo y clasificación.
 
         if(elemento){
 
-            elemento.textContent =
-                this.posiciones.length;
+            elemento.textContent = this.totalFinal();
 
         }
 
@@ -1890,266 +1758,58 @@ Solo realiza el conteo y clasificación.
     // GUARDAR
     // ==========================================================
 
-    guardar(){
+    totalFinal(){
+        return this.usarTotalMarcadores
+            ? this.posiciones.length
+            : Number(this.conteoOriginal?.total) || 0;
+    },
 
-        if(!this.colonia){
-
-            alert(
-                "No hay ninguna colonia seleccionada."
-            );
-
+    async guardar(){
+        const boton = document.getElementById("btnGuardarConteo");
+        if (!this.colonia || !this.conteoOriginal || !this.registroActual || !boton || boton.disabled) {
             return;
-
         }
 
-
-        if(!this.conteoOriginal){
-
-            alert(
-                "Primero debes realizar un análisis."
-            );
-
-            return;
-
-        }
-
-
-        const coloniaActual =
-            Storage.obtenerColoniaPorId(
-                this.colonia.id
-            );
-
-
-        if(!coloniaActual){
-
-            alert(
-                "No se encuentra la colonia."
-            );
-
-            return;
-
-        }
-
-
-        if(
-            !Array.isArray(
-                coloniaActual.conteos
-            )
-        ){
-
-            coloniaActual.conteos = [];
-
-        }
-
-
-        const usarMarcadores =
-            this.posiciones.length > 0;
-
-
-        const totalFinal =
-            usarMarcadores
-            ?
-            this.posiciones.length
-            :
-            Number(
-                this.conteoOriginal.total
-            ) || 0;
-
-
+        const idColonia = this.colonia.id;
+        const solicitud = this.solicitud;
+        const { id, fecha } = this.registroActual;
+        const conteo = this.conteoOriginal;
         const registro = {
-
-            id:
-                "conteo-" +
-                Date.now(),
-
-
-            fecha:
-                new Date().toISOString(),
-
-
-            fechaLocal:
-                new Date().toLocaleDateString(
-                    "es-ES"
-                ),
-
-
-            horaLocal:
-                new Date().toLocaleTimeString(
-                    "es-ES"
-                ),
-
-
-            foto:
-                this.nombreFoto,
-
-
-            modo:
-                this.modo,
-
-
-            totalIA:
-                Number(
-                    this.conteoOriginal.total
-                ) || 0,
-
-
-            totalFinal:
-                totalFinal,
-
-
-            reinas:
-                Number(
-                    this.conteoOriginal.reinas
-                ) || 0,
-
-
-            obreras:
-                Number(
-                    this.conteoOriginal.obreras
-                ) || 0,
-
-
-            soldados:
-                Number(
-                    this.conteoOriginal.soldados
-                ) || 0,
-
-
-            machos:
-                Number(
-                    this.conteoOriginal.machos
-                ) || 0,
-
-
-            aladas:
-                Number(
-                    this.conteoOriginal.aladas
-                ) || 0,
-
-
-            confianza:
-                this.conteoOriginal.confianza,
-
-
-            observaciones:
-                this.conteoOriginal.observaciones ||
-                "",
-
-
-            posiciones:
-                JSON.parse(
-                    JSON.stringify(
-                        this.posiciones
-                    )
-                )
-
+            id,
+            fecha: fecha.toISOString(),
+            fechaLocal: fecha.toLocaleDateString("es-ES"),
+            horaLocal: fecha.toLocaleTimeString("es-ES"),
+            foto: this.nombreFoto,
+            modo: this.modo,
+            totalIA: Number(conteo.total) || 0,
+            totalFinal: this.totalFinal(),
+            reinas: Number(conteo.reinas) || 0,
+            obreras: Number(conteo.obreras) || 0,
+            soldados: Number(conteo.soldados) || 0,
+            machos: Number(conteo.machos) || 0,
+            aladas: Number(conteo.aladas) || 0,
+            confianza: conteo.confianza,
+            observaciones: conteo.observaciones || "",
+            posiciones: this.posiciones.map(posicion => ({ ...posicion }))
         };
 
-
-        coloniaActual.conteos.push(
-            registro
-        );
-
-
-        // ======================================================
-        // GUARDAR MEDIANTE STORAGE
-        // ======================================================
-
-        if(
-            typeof Storage.guardarColonia ===
-            "function"
-        ){
-
-            Storage.guardarColonia(
-                coloniaActual
-            );
-
-        }else{
-
-            // --------------------------------------------------
-            // COMPATIBILIDAD CON STORAGE ACTUAL
-            // --------------------------------------------------
-
-            const clave =
-                Storage.clave ||
-                "antkeeper_datos";
-
-
-            const datos =
-                JSON.parse(
-                    localStorage.getItem(
-                        clave
-                    )
-                ) || {
-
-                    colonias: [],
-
-                    especiesPersonalizadas: []
-
-                };
-
-
-            if(
-                !Array.isArray(
-                    datos.colonias
-                )
-            ){
-
-                datos.colonias = [];
-
+        boton.disabled = true;
+        try {
+            const colonia = await Storage.guardarConteo(idColonia, registro);
+            if (this.solicitud === solicitud && boton.isConnected) {
+                this.colonia = colonia;
+                this.estado("✅ Conteo guardado en " + colonia.nombre + ".");
+                if (document.getElementById("guardadosConteo").style.display === "block") {
+                    this.mostrarGuardados();
+                }
             }
-
-
-            const indice =
-                datos.colonias.findIndex(
-                    c =>
-                        c.id ===
-                        coloniaActual.id
-                );
-
-
-            if(indice >= 0){
-
-                datos.colonias[indice] =
-                    coloniaActual;
-
-            }else{
-
-                datos.colonias.push(
-                    coloniaActual
-                );
-
+        } catch (error) {
+            if (this.solicitud === solicitud && boton.isConnected) {
+                this.error("No se pudo guardar el conteo. " + error.message);
             }
-
-
-            localStorage.setItem(
-                clave,
-                JSON.stringify(datos)
-            );
-
+        } finally {
+            boton.disabled = false;
         }
-
-
-        // ======================================================
-        // ACTUALIZAR REFERENCIA
-        // ======================================================
-
-        this.colonia =
-            Storage.obtenerColoniaPorId(
-                coloniaActual.id
-            );
-
-
-        this.estado(
-            "✅ Conteo guardado correctamente en la colonia."
-        );
-
-
-        alert(
-            "✅ Conteo guardado en " +
-            coloniaActual.nombre
-        );
-
     },
 
 
@@ -2172,19 +1832,15 @@ Solo realiza el conteo y clasificación.
         }
 
 
-        const coloniaActual =
-            Storage.obtenerColoniaPorId(
-                this.colonia.id
-            );
+        let conteos;
+        try {
+            conteos = Storage.obtenerConteosColonia(this.colonia.id);
+        } catch (error) {
+            this.error("No se pudieron leer los conteos guardados. " + error.message);
+            return;
+        }
 
-
-        if(
-            !coloniaActual ||
-            !Array.isArray(
-                coloniaActual.conteos
-            ) ||
-            coloniaActual.conteos.length === 0
-        ){
+        if (conteos.length === 0) {
 
             contenedor.style.display =
                 "block";
@@ -2224,7 +1880,7 @@ Solo realiza el conteo y clasificación.
 
 
             ${
-                [...coloniaActual.conteos]
+                [...conteos]
                 .reverse()
                 .map(conteo=>`
 
@@ -2258,6 +1914,8 @@ Solo realiza el conteo y clasificación.
 
                         </p>
 
+
+                        <p><strong>Clasificación de la IA</strong></p>
 
                         <p>
 
@@ -2365,8 +2023,7 @@ Solo realiza el conteo y clasificación.
 
         if(elemento){
 
-            elemento.innerHTML =
-                `<p>${this.escape(texto)}</p>`;
+            elemento.innerHTML = texto ? `<p>${this.escape(texto)}</p>` : "";
 
         }
 
