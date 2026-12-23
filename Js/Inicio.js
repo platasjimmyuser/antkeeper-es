@@ -403,7 +403,7 @@ function mostrarInicio() {
             );
 
             const foto = escaparHTML(
-                colonia.foto?.portada || ""
+                Storage.obtenerPortada(colonia)
             );
 
             const id = escaparHTML(

@@ -295,7 +295,7 @@ function contenidoGaleria(){
                 `
 
                     <img
-                        src="${colonia.foto.portada}"
+                        src="${Storage.obtenerPortada(colonia)}"
                         style="
                             grid-column:1/-1;
                             width:100%;
@@ -453,7 +453,7 @@ document.getElementById("app").innerHTML = `
     >
 
         <img
-            src="${colonia.foto.portada}"
+            src="${Storage.obtenerPortada(colonia)}"
             class="foto-colonia"
         >
 
@@ -503,11 +503,7 @@ document.getElementById("app").innerHTML = `
 <p>
 
     📍
-    ${
-        colonia.reina?.lugarCaptura
-        ? colonia.reina.lugarCaptura
-        : "Sin especificar"
-    }
+    <span id="lugarCapturaColonia"></span>
 
 </p>
 
@@ -868,6 +864,8 @@ document.getElementById("app").innerHTML = `
 
 `;
 
+document.getElementById("lugarCapturaColonia").textContent =
+    colonia.reina?.lugarCaptura || "Sin especificar";
 
 // ==========================================================
 // REVISIÓN

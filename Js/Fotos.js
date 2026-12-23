@@ -1,10 +1,12 @@
-window.comprimirImagen = function(archivo, maxAncho, calidad, callback){
+window.comprimirImagen = function(archivo, maxAncho, calidad, callback, alError = console.error){
 
     const lector = new FileReader();
+    lector.onerror = () => alError(lector.error);
 
     lector.onload = function(evento){
 
         const img = new Image();
+        img.onerror = () => alError(new Error("No se pudo abrir la imagen."));
 
         img.onload = function(){
 
@@ -23,11 +25,17 @@ window.comprimirImagen = function(archivo, maxAncho, calidad, callback){
             canvas.width = ancho;
             canvas.height = alto;
 
-            const contexto = canvas.getContext("2d");
-
-            contexto.drawImage(img, 0, 0, ancho, alto);
-
-            const base64 = canvas.toDataURL("image/jpeg", calidad);
+            let base64;
+            try {
+                canvas.getContext("2d").drawImage(img, 0, 0, ancho, alto);
+                base64 = canvas.toDataURL("image/jpeg", calidad);
+                if (base64 === "data:,") {
+                    throw new Error("No se pudo comprimir la imagen.");
+                }
+            } catch (error) {
+                alError(error);
+                return;
+            }
 
             callback(base64);
 

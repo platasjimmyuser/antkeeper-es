@@ -1,6 +1,7 @@
 const Storage = {
 
 clave: "antkeeper_datos",
+portadaPredeterminada: "Assets/Images/icon-192.png",
 
 datos: {
     colonias: [],
@@ -103,10 +104,7 @@ guardar() {
 
     try {
 
-        localStorage.setItem(
-            this.clave,
-            JSON.stringify(this.datos)
-        );
+        this.persistir(this.datos);
 
     } catch (error) {
 
@@ -117,6 +115,134 @@ guardar() {
 
     }
 
+},
+
+persistir(datos) {
+    localStorage.setItem(this.clave, JSON.stringify(datos));
+},
+
+leerDatosGuardados() {
+    const texto = localStorage.getItem(this.clave);
+    if (texto === null) {
+        return null;
+    }
+
+    const datos = JSON.parse(texto);
+    if (!Array.isArray(datos?.colonias)) {
+        throw new Error("Los datos guardados no tienen un formato válido.");
+    }
+    return datos;
+},
+
+// Las dos pantallas comparten la misma lectura y escritura por colonia.
+actualizarDatosColonia(modificar) {
+    const actualizar = () => {
+        const datos = this.leerDatosGuardados() ?? {
+            colonias: [],
+            especiesPersonalizadas: []
+        };
+        const resultado = modificar(datos.colonias);
+        this.persistir(datos);
+        this.datos = datos;
+        return resultado;
+    };
+
+    const bloqueo = globalThis.navigator?.locks;
+    if (bloqueo) {
+        return bloqueo.request(this.clave, actualizar);
+    }
+
+    // IndexedDB también serializa las escrituras cuando Web Locks no está disponible.
+    return new Promise((resolve, reject) => {
+        const apertura = indexedDB.open(this.clave + "_bloqueo", 1);
+        apertura.onupgradeneeded = () => apertura.result.createObjectStore("escrituras");
+        apertura.onerror = () => reject(apertura.error);
+        apertura.onsuccess = () => {
+            const db = apertura.result;
+            db.onversionchange = () => db.close();
+            const transaccion = db.transaction("escrituras", "readwrite");
+            const turno = transaccion.objectStore("escrituras").get(this.clave);
+            let resultado;
+            turno.onsuccess = () => {
+                try {
+                    resultado = actualizar();
+                } catch (error) {
+                    reject(error);
+                }
+            };
+            transaccion.oncomplete = () => {
+                db.close();
+                resolve(resultado);
+            };
+            transaccion.onabort = () => {
+                db.close();
+                reject(transaccion.error);
+            };
+        };
+    });
+},
+
+guardarFichaColonia(id, cambios) {
+    return this.actualizarDatosColonia(colonias => {
+        if (id === null) {
+            colonias.push(cambios);
+            return cambios;
+        }
+
+        const colonia = colonias.find(registro => registro.id === id);
+        if (!colonia) {
+            throw new Error("La colonia ya no está disponible.");
+        }
+
+        const { reina, foto, ...ficha } = cambios;
+        Object.assign(colonia, ficha);
+        if (reina) {
+            colonia.reina = { estado: "🟢 Reina viva", ...colonia.reina, ...reina };
+        }
+        if (foto) {
+            colonia.foto = { galeria: [], ...colonia.foto, ...foto };
+        }
+        return colonia;
+    });
+},
+
+guardarConteo(id, registro) {
+    return this.actualizarDatosColonia(colonias => {
+        const colonia = colonias.find(colonia => colonia.id === id);
+        if (!colonia) {
+            throw new Error("La colonia ya no está disponible.");
+        }
+
+        if (!Array.isArray(colonia.conteos)) {
+            colonia.conteos = [];
+        }
+        const indice = colonia.conteos.findIndex(conteo => conteo.id === registro.id);
+        if (indice < 0) {
+            colonia.conteos.push(registro);
+        } else {
+            colonia.conteos[indice] = registro;
+        }
+        return colonia;
+    });
+},
+
+obtenerConteosColonia(id) {
+    const datos = this.leerDatosGuardados() ?? this.datos;
+    const colonia = datos.colonias.find(colonia => colonia.id === id);
+    return Array.isArray(colonia?.conteos) ? colonia.conteos : [];
+},
+
+obtenerPortada(colonia) {
+    const portada = colonia.foto?.portada;
+    return typeof portada !== "string" || !portada || portada.startsWith("blob:") ||
+           portada === "Assets/Images/default-ant.png"
+        ? this.portadaPredeterminada
+        : portada;
+},
+
+generarId(prefijo) {
+    const partes = crypto.getRandomValues(new Uint32Array(4));
+    return prefijo + "-" + Array.from(partes, parte => parte.toString(16).padStart(8, "0")).join("");
 },
 
 
@@ -1487,7 +1613,8 @@ agregarFotoGaleria(
 
     if (
         !colonia.foto.portada ||
-        colonia.foto.portada.startsWith("blob:")
+        colonia.foto.portada.startsWith("blob:") ||
+        colonia.foto.portada === this.portadaPredeterminada
     ) {
 
         colonia.foto.portada =
@@ -1839,3 +1966,16 @@ agregarRevision(
 // ==========================================
 
 Storage.iniciar();
+
+window.addEventListener("storage", evento => {
+    if (evento.storageArea === localStorage && evento.key === Storage.clave) {
+        try {
+            const datos = Storage.leerDatosGuardados();
+            if (datos) {
+                Storage.datos = datos;
+            }
+        } catch (error) {
+            console.error("Error actualizando los datos entre pestañas:", error);
+        }
+    }
+});
